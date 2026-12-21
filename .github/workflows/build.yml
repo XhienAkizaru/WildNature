@@ -14,12 +14,18 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-      - name: Unpack WildNature 1.2 sources
+      - name: Unpack newest WildNature sources
+        id: unpack
         run: |
+          ZIP=$(ls WildNature-*-src.zip | sort -V | tail -1)
+          VER=$(echo "$ZIP" | sed -E 's/WildNature-(.*)-src\.zip/\1/').0
+          echo "Usando $ZIP  (version $VER)"
           rm -rf src
-          unzip -oq WildNature-1.2-src.zip 'src/*'
-          sed -i 's/^mod_version=.*/mod_version=1.2.0/' gradle.properties
-          echo "Java files: $(find src -name '*.java' | wc -l)  JSON files: $(find src -name '*.json' | wc -l)"
+          unzip -oq "$ZIP" 'src/*'
+          sed -i "s/^mod_version=.*/mod_version=$VER/" gradle.properties
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "Java: $(find src -name '*.java' | wc -l)  JSON: $(find src -name '*.json' | wc -l)"
+          echo "Modelos con texturas de Minecraft: $(grep -l 'minecraft:block/.*_log' -r src | wc -l)"
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
@@ -33,7 +39,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: WildNature-1.2.0-NeoForge-26.3
+          name: WildNature-${{ steps.unpack.outputs.ver }}-NeoForge-26.3
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
